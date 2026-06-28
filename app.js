@@ -4,6 +4,7 @@ const ctx = canvas.getContext("2d");
 
 const cameraButton = document.getElementById("cameraButton");
 const startButton = document.getElementById("startButton");
+const infiniteButton = document.getElementById("infiniteButton");
 const againButton = document.getElementById("againButton");
 const timeValue = document.getElementById("timeValue");
 const scoreValue = document.getElementById("scoreValue");
@@ -59,6 +60,7 @@ let lastModelError = "";
 
 const round = {
   state: "idle",
+  mode: "timed",
   startedAt: 0,
   countdownStartedAt: 0,
   score: 0,
@@ -67,6 +69,7 @@ const round = {
   hits: [],
   finisherHit: null,
   lastHitAt: 0,
+  lastButtonHitAt: 0,
 };
 
 const trackers = {
@@ -147,6 +150,7 @@ async function init() {
   window.addEventListener("resize", resizeCanvas);
   cameraButton.addEventListener("click", handleConnectCamera);
   startButton.addEventListener("click", handleStart);
+  infiniteButton.addEventListener("click", handleInfinite);
   againButton.addEventListener("click", handleStart);
   canvas.addEventListener("pointerdown", handlePointerDown);
   canvas.addEventListener("pointermove", handlePointerMove);
@@ -167,6 +171,19 @@ async function handleConnectCamera() {
 }
 
 async function handleStart() {
+  await startRoundMode("timed");
+}
+
+async function handleInfinite() {
+  if (round.state === "playing" && round.mode === "infinite") {
+    finishRound();
+    return;
+  }
+
+  await startRoundMode("infinite");
+}
+
+async function startRoundMode(mode) {
   resultPanel.hidden = true;
   unlockAudio();
 
@@ -184,13 +201,18 @@ async function handleStart() {
     return;
   }
 
-  resetRound();
+  resetRound(mode);
   round.state = "countdown";
   round.countdownStartedAt = performance.now();
   startButton.disabled = true;
+  infiniteButton.disabled = true;
   startButton.textContent = "3";
+  infiniteButton.textContent = mode === "infinite" ? "3" : "Infinite Mode";
   statusTitle.textContent = "COUNTDOWN";
-  statusText.textContent = "Get ready. The 5 second round starts after 3, 2, 1.";
+  statusText.textContent =
+    mode === "infinite"
+      ? "Get ready. Infinite mode starts after 3, 2, 1."
+      : "Get ready. The 5 second round starts after 3, 2, 1.";
 }
 
 async function unlockAudio() {
@@ -343,7 +365,8 @@ async function createPoseLandmarker(PoseLandmarker, vision) {
   }
 }
 
-function resetRound() {
+function resetRound(mode = "timed") {
+  round.mode = mode;
   round.score = 0;
   round.combo = 0;
   round.bestPower = 0;
@@ -353,7 +376,7 @@ function resetRound() {
   Object.values(trackers).forEach((tracker) => {
     Object.assign(tracker, makeTracker());
   });
-  syncHud(ROUND_MS);
+  syncHud(mode === "infinite" ? null : ROUND_MS);
 }
 
 function loop(now) {
@@ -363,6 +386,7 @@ function loop(now) {
   updatePose(now, dt);
   updateTrackingHud();
   updateDebug(now);
+  detectButtonPunches(now);
   updateRound(now);
   draw(now);
 
@@ -609,6 +633,7 @@ function buildDebugSnapshot(now) {
     },
     bag: getBag(),
     roundState: round.state,
+    roundMode: round.mode,
   };
 }
 
@@ -632,6 +657,52 @@ function getDebugAdvice(points, locked) {
   if (!headOk && !shoulderOk) return "show head or shoulders in the camera";
   if (!wristOk) return "raise at least one hand so the wrist is visible";
   return "pose is partial; keep upper body and hands inside frame";
+}
+
+function detectButtonPunches(now) {
+  if (!modelReady || !cameraReady) return;
+  if (!["idle", "result", "playing"].includes(round.state)) return;
+  if (round.state === "playing" && round.mode !== "infinite") return;
+  if (now - round.lastButtonHitAt < 900) return;
+
+  for (const tracker of Object.values(trackers)) {
+    if (!tracker.seen || tracker.speed < MIN_HIT_SPEED) continue;
+
+    const viewportPoint = trackerToViewportPoint(tracker);
+    if (round.state !== "playing" && isPointInElement(viewportPoint, startButton)) {
+      round.lastButtonHitAt = now;
+      startRoundMode("timed");
+      return;
+    }
+
+    if (isPointInElement(viewportPoint, infiniteButton)) {
+      round.lastButtonHitAt = now;
+      if (round.state === "playing") {
+        finishRound();
+      } else {
+        startRoundMode("infinite");
+      }
+      return;
+    }
+  }
+}
+
+function trackerToViewportPoint(tracker) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: rect.left + tracker.x,
+    y: rect.top + tracker.y,
+  };
+}
+
+function isPointInElement(point, element) {
+  const rect = element.getBoundingClientRect();
+  return (
+    point.x >= rect.left &&
+    point.x <= rect.right &&
+    point.y >= rect.top &&
+    point.y <= rect.bottom
+  );
 }
 
 function handlePointerDown(event) {
@@ -696,22 +767,35 @@ function updateRound(now) {
     const countdownElapsed = now - round.countdownStartedAt;
     const countdownRemaining = Math.max(0, COUNTDOWN_MS - countdownElapsed);
     const count = Math.max(1, Math.ceil(countdownRemaining / 1000));
-    syncHud(ROUND_MS);
-    startButton.textContent = String(count);
+    syncHud(round.mode === "infinite" ? null : ROUND_MS);
+    startButton.textContent = round.mode === "timed" ? String(count) : "Start Round";
+    infiniteButton.textContent = round.mode === "infinite" ? String(count) : "Infinite Mode";
     statusTitle.textContent = "COUNTDOWN";
     statusText.textContent = `Round starts in ${count}`;
 
     if (countdownElapsed >= COUNTDOWN_MS) {
       round.state = "playing";
       round.startedAt = now;
-      startButton.textContent = "Playing";
-      statusTitle.textContent = "ROUND LIVE";
-      statusText.textContent = "Punch fast for 5 seconds, then hit the yellow timing ring.";
+      startButton.disabled = round.mode === "timed";
+      infiniteButton.disabled = false;
+      startButton.textContent = round.mode === "timed" ? "Playing" : "Start Round";
+      infiniteButton.textContent = round.mode === "infinite" ? "Stop Infinite" : "Infinite Mode";
+      statusTitle.textContent = round.mode === "infinite" ? "INFINITE LIVE" : "ROUND LIVE";
+      statusText.textContent =
+        round.mode === "infinite"
+          ? "No timer. Keep punching until you stop the mode."
+          : "Punch fast for 5 seconds, then hit the yellow timing ring.";
     }
     return;
   }
 
   const elapsed = now - round.startedAt;
+  if (round.mode === "infinite") {
+    detectHits(now, elapsed);
+    syncHud(null);
+    return;
+  }
+
   const remaining = Math.max(0, ROUND_MS - elapsed);
 
   detectHits(now, elapsed);
@@ -745,7 +829,7 @@ function detectHits(now, elapsed) {
 function registerHit(now, elapsed, tracker, distance, name) {
   const bag = getBag();
   const accuracy = 1 - Math.min(1, distance / (bag.radius * 1.08));
-  const speedScore = clamp((tracker.speed - MIN_HIT_SPEED) / 980, 0, 1);
+  const speedScore = clamp((tracker.speed - MIN_HIT_SPEED) / 980, 0, 1.6);
   const basePower = Math.round(80 + speedScore * 160 + accuracy * 70);
   const inFinisher = elapsed >= FINISHER_START_MS;
   let timingBonus = 0;
@@ -767,6 +851,7 @@ function registerHit(now, elapsed, tracker, distance, name) {
   round.combo += 1;
   const comboBonus = Math.min(70, round.combo * 8);
   const power = basePower + comboBonus + timingBonus;
+  isLastPunch = isLastPunch || power >= 400;
   round.score += power;
   round.bestPower = Math.max(round.bestPower, power);
   round.lastHitAt = now;
@@ -804,20 +889,25 @@ function simulateHit() {
 
 function finishRound() {
   round.state = "result";
-  const timing = round.finisherHit
-    ? `finisher timing error ${Math.round(round.finisherHit.error)}ms`
-    : "finisher punch missed";
+  const timing =
+    round.mode === "infinite"
+      ? "infinite mode stopped"
+      : round.finisherHit
+        ? `finisher timing error ${Math.round(round.finisherHit.error)}ms`
+        : "finisher punch missed";
   resultScore.textContent = String(round.score);
   resultText.textContent = `${round.hits.length} hits / best power ${round.bestPower} / ${timing}`;
   resultPanel.hidden = false;
   startButton.disabled = false;
+  infiniteButton.disabled = false;
   startButton.textContent = "Start Round";
-  statusTitle.textContent = "ROUND OVER";
+  infiniteButton.textContent = "Infinite Mode";
+  statusTitle.textContent = round.mode === "infinite" ? "INFINITE STOPPED" : "ROUND OVER";
   statusText.textContent = "Check the result and try again.";
 }
 
 function syncHud(remaining) {
-  timeValue.textContent = (remaining / 1000).toFixed(1);
+  timeValue.textContent = remaining === null ? "∞" : (remaining / 1000).toFixed(1);
   scoreValue.textContent = String(round.score);
   comboValue.textContent = String(round.combo);
 }
@@ -854,7 +944,8 @@ function drawCamera(width, height) {
 function drawStage(width, height, now) {
   const bag = getBag();
   const elapsed = round.state === "playing" ? now - round.startedAt : 0;
-  const inFinisher = elapsed >= FINISHER_START_MS && elapsed <= ROUND_MS;
+  const inFinisher =
+    round.mode === "timed" && elapsed >= FINISHER_START_MS && elapsed <= ROUND_MS;
   const timingDistance = Math.abs(elapsed - FINISHER_TARGET_MS);
   const ringRadius = inFinisher ? bag.radius + timingDistance * 0.18 : bag.radius * 1.42;
   const ringAlpha = inFinisher ? 0.9 : 0.26;
