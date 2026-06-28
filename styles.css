@@ -1,0 +1,410 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  background: #0d1117;
+  color: #f7fafc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background:
+    linear-gradient(180deg, rgba(18, 24, 35, 0.98), rgba(9, 12, 18, 1)),
+    #0d1117;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  background: #f4c542;
+  color: #15110a;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.button-secondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.shell {
+  display: grid;
+  min-height: 100vh;
+  padding: 18px;
+  place-items: center;
+}
+
+.game {
+  position: relative;
+  width: min(100%, 1280px);
+  height: min(100vh - 36px, 720px);
+  min-height: 520px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: #111827;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#camera {
+  display: none;
+}
+
+.tracking-card {
+  position: absolute;
+  z-index: 2;
+  top: 78px;
+  left: 18px;
+  width: 184px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(9, 12, 18, 0.76);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
+.debug-card {
+  position: absolute;
+  z-index: 2;
+  top: 276px;
+  left: 18px;
+  width: 252px;
+  max-height: 236px;
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(9, 12, 18, 0.76);
+  backdrop-filter: blur(14px);
+  pointer-events: none;
+}
+
+.debug-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.debug-head span {
+  color: #aeb9c8;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.debug-head strong {
+  color: #f4c542;
+  font-size: 11px;
+  line-height: 1;
+}
+
+#debugText {
+  max-height: 188px;
+  margin: 0;
+  overflow: hidden;
+  color: #d8dee8;
+  font: 600 11px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.tracking-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.tracking-head span {
+  color: #aeb9c8;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.tracking-head strong {
+  color: #ef4444;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.tracking-card.is-locked .tracking-head strong {
+  color: #f4c542;
+}
+
+#trackingSvg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+#trackingSvg line {
+  stroke: rgba(248, 250, 252, 0.76);
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+
+#trackingSvg circle {
+  fill: #f8fafc;
+  stroke: rgba(9, 12, 18, 0.85);
+  stroke-width: 2;
+}
+
+#poseLeftWrist,
+#poseRightWrist {
+  fill: #f4c542;
+}
+
+.hud {
+  position: absolute;
+  z-index: 2;
+  right: 18px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.hud-top {
+  top: 16px;
+}
+
+.hud-bottom {
+  bottom: 16px;
+  align-items: flex-end;
+}
+
+.brand,
+.meters,
+.status {
+  display: flex;
+  align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(9, 12, 18, 0.76);
+  backdrop-filter: blur(14px);
+}
+
+.brand {
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  color: #f8fafc;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.brand-mark {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #f4c542;
+  box-shadow: 0 0 0 5px rgba(244, 197, 66, 0.18);
+}
+
+.meters {
+  gap: 4px;
+  padding: 6px;
+}
+
+.meter {
+  display: grid;
+  width: 96px;
+  min-height: 54px;
+  place-items: center;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.meter span {
+  color: #aeb9c8;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
+.meter strong {
+  color: #ffffff;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.status {
+  display: grid;
+  max-width: min(620px, calc(100% - 190px));
+  min-height: 62px;
+  padding: 11px 14px;
+}
+
+.status strong {
+  font-size: 16px;
+  line-height: 1.15;
+}
+
+.status span {
+  color: #c4ccd8;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.hud button,
+.result-panel button {
+  min-width: 150px;
+  min-height: 48px;
+  padding: 0 18px;
+  pointer-events: auto;
+}
+
+.result-panel {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: min(360px, calc(100% - 36px));
+  gap: 10px;
+  padding: 22px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: rgba(9, 12, 18, 0.9);
+  box-shadow: 0 20px 70px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+
+.result-panel span {
+  color: #aeb9c8;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.result-panel strong {
+  color: #f4c542;
+  font-size: 72px;
+  line-height: 0.95;
+}
+
+.result-panel p {
+  min-height: 42px;
+  margin: 0;
+  color: #d8dee8;
+  line-height: 1.35;
+}
+
+.result-panel button {
+  justify-self: center;
+}
+
+@media (max-width: 720px) {
+  .shell {
+    padding: 0;
+  }
+
+  .game {
+    width: 100%;
+    height: 100vh;
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .hud {
+    right: 10px;
+    left: 10px;
+  }
+
+  .hud-top {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .tracking-card {
+    top: 152px;
+    left: 10px;
+    width: 144px;
+    padding: 8px;
+  }
+
+  .debug-card {
+    top: 306px;
+    left: 10px;
+    width: min(240px, calc(100% - 20px));
+    max-height: 154px;
+  }
+
+  #debugText {
+    max-height: 106px;
+  }
+
+  .brand {
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .meters {
+    justify-content: space-between;
+  }
+
+  .meter {
+    width: 32%;
+  }
+
+  .hud-bottom {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .status {
+    max-width: 100%;
+  }
+
+  .hud button {
+    width: 100%;
+  }
+}

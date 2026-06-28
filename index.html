@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Punch Bag Hour</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="game">
+        <canvas id="gameCanvas" width="1280" height="720" aria-label="Punch bag power game"></canvas>
+        <video id="camera" playsinline muted></video>
+
+        <div id="trackingCard" class="tracking-card" aria-label="Upper body tracking status">
+          <div class="tracking-head">
+            <span>TRACKING</span>
+            <strong id="trackingStatus">SEARCHING</strong>
+          </div>
+          <svg id="trackingSvg" viewBox="0 0 160 120" aria-hidden="true">
+            <line id="poseShoulders" />
+            <line id="poseLeftUpper" />
+            <line id="poseLeftLower" />
+            <line id="poseRightUpper" />
+            <line id="poseRightLower" />
+            <circle id="poseHead" r="6" />
+            <circle id="poseLeftShoulder" r="5" />
+            <circle id="poseRightShoulder" r="5" />
+            <circle id="poseLeftElbow" r="5" />
+            <circle id="poseRightElbow" r="5" />
+            <circle id="poseLeftWrist" r="6" />
+            <circle id="poseRightWrist" r="6" />
+          </svg>
+        </div>
+
+        <div id="debugCard" class="debug-card" aria-label="Pose diagnostics">
+          <div class="debug-head">
+            <span>DIAGNOSTICS</span>
+            <strong id="debugSummary">waiting</strong>
+          </div>
+          <pre id="debugText">Connect the camera to inspect pose data.</pre>
+        </div>
+
+        <div class="hud hud-top">
+          <div class="brand">
+            <span class="brand-mark"></span>
+            <span>Punch Bag Hour</span>
+          </div>
+          <div class="meters">
+            <div class="meter">
+              <span>TIME</span>
+              <strong id="timeValue">5.0</strong>
+            </div>
+            <div class="meter">
+              <span>POWER</span>
+              <strong id="scoreValue">0</strong>
+            </div>
+            <div class="meter">
+              <span>COMBO</span>
+              <strong id="comboValue">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud hud-bottom">
+          <div class="status">
+            <strong id="statusTitle">Ready</strong>
+            <span id="statusText">Connect the camera first, then drag the bag and start the round.</span>
+          </div>
+          <div class="actions">
+            <button id="cameraButton" class="button-secondary" type="button">Connect Camera</button>
+            <button id="startButton" type="button">Start Round</button>
+          </div>
+        </div>
+
+        <div id="resultPanel" class="result-panel" hidden>
+          <span>ROUND RESULT</span>
+          <strong id="resultScore">0</strong>
+          <p id="resultText">No punches detected.</p>
+          <button id="againButton" type="button">Try Again</button>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
