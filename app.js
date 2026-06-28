@@ -16,8 +16,7 @@ const resultScore = document.getElementById("resultScore");
 const resultText = document.getElementById("resultText");
 const trackingCard = document.getElementById("trackingCard");
 const trackingStatus = document.getElementById("trackingStatus");
-const debugSummary = document.getElementById("debugSummary");
-const debugText = document.getElementById("debugText");
+const rankList = document.getElementById("rankList");
 
 const ROUND_MS = 5000;
 const COUNTDOWN_MS = 3000;
@@ -25,6 +24,9 @@ const FINISHER_START_MS = 3900;
 const FINISHER_TARGET_MS = 4550;
 const HIT_COOLDOWN_MS = 230;
 const MIN_HIT_SPEED = 620;
+const BUTTON_HIT_SPEED = 320;
+const BUTTON_HIT_MARGIN = 86;
+const RANKING_STORAGE_KEY = "punchBagHour.rankings";
 const VISION_SOURCES = [
   {
     moduleUrl: "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.22/vision_bundle.mjs",
@@ -54,7 +56,6 @@ let audioUnlocked = false;
 let lastVideoTime = -1;
 let latestPose = null;
 let lastFrameAt = performance.now();
-let lastDebugSentAt = 0;
 let lastPoseAt = 0;
 let lastModelError = "";
 
@@ -147,6 +148,7 @@ function size() {
 
 async function init() {
   resizeCanvas();
+  renderRankings();
   window.addEventListener("resize", resizeCanvas);
   cameraButton.addEventListener("click", handleConnectCamera);
   startButton.addEventListener("click", handleStart);
@@ -385,7 +387,6 @@ function loop(now) {
 
   updatePose(now, dt);
   updateTrackingHud();
-  updateDebug(now);
   detectButtonPunches(now);
   updateRound(now);
   draw(now);
@@ -562,103 +563,6 @@ function setHudLine(element, from, to) {
   element.setAttribute("y2", to.y);
 }
 
-function updateDebug(now) {
-  const snapshot = buildDebugSnapshot(now);
-  window.__punchDebug = snapshot;
-
-  debugSummary.textContent = snapshot.trackingState;
-  debugText.textContent = [
-    `camera: ${snapshot.camera.ready ? "on" : "off"} ${snapshot.camera.width}x${snapshot.camera.height}`,
-    `model: ${snapshot.model.ready ? "ready" : snapshot.model.loading ? "loading" : "off"}`,
-    `pose: ${snapshot.pose.found ? "found" : "missing"} / ${snapshot.pose.ageMs}ms`,
-    `head:${snapshot.points.head} Lw:${snapshot.points.leftWrist} Rw:${snapshot.points.rightWrist}`,
-    `shoulder L:${snapshot.points.leftShoulder} R:${snapshot.points.rightShoulder}`,
-    `advice: ${snapshot.advice}`,
-  ].join("\n");
-
-  if (!isLocalDebugHost() || now - lastDebugSentAt < 500) return;
-  lastDebugSentAt = now;
-  fetch("/debug", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(snapshot),
-    keepalive: true,
-  }).catch(() => {});
-}
-
-function isLocalDebugHost() {
-  return ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
-}
-
-function buildDebugSnapshot(now) {
-  const pointScores = {
-    head: landmarkScore(0),
-    leftShoulder: landmarkScore(11),
-    rightShoulder: landmarkScore(12),
-    leftElbow: landmarkScore(13),
-    rightElbow: landmarkScore(14),
-    leftWrist: landmarkScore(15),
-    rightWrist: landmarkScore(16),
-  };
-  const locked = Boolean(getPoseHudPoints());
-  const poseAgeMs = latestPose ? Math.round(now - lastPoseAt) : null;
-  const advice = getDebugAdvice(pointScores, locked);
-
-  return {
-    updatedAt: new Date().toISOString(),
-    trackingState: locked ? "LOCKED" : "SEARCHING",
-    advice,
-    camera: {
-      ready: cameraReady,
-      loading: cameraLoading,
-      width: video.videoWidth || 0,
-      height: video.videoHeight || 0,
-      readyState: video.readyState,
-    },
-    model: {
-      ready: modelReady,
-      loading: modelLoading,
-      error: lastModelError,
-    },
-    pose: {
-      found: Boolean(latestPose),
-      ageMs: poseAgeMs,
-    },
-    points: pointScores,
-    wrists: {
-      leftSeen: trackers.left_wrist.seen,
-      leftSpeed: Math.round(trackers.left_wrist.speed),
-      rightSeen: trackers.right_wrist.seen,
-      rightSpeed: Math.round(trackers.right_wrist.speed),
-    },
-    bag: getBag(),
-    roundState: round.state,
-    roundMode: round.mode,
-  };
-}
-
-function landmarkScore(index) {
-  const landmark = latestPose?.[index];
-  if (!landmark) return "none";
-  const visibility = landmark.visibility ?? 1;
-  return visibility.toFixed(2);
-}
-
-function getDebugAdvice(points, locked) {
-  if (!cameraReady) return "press Connect Camera and allow permission";
-  if (!modelReady) return "camera works; pose model is still not ready";
-  if (!latestPose) return "move farther back or improve lighting until pose appears";
-  if (locked) return "tracking usable; tune punch hit zone if misses continue";
-
-  const headOk = Number(points.head) >= 0.25;
-  const shoulderOk = Number(points.leftShoulder) >= 0.25 || Number(points.rightShoulder) >= 0.25;
-  const wristOk = Number(points.leftWrist) >= 0.25 || Number(points.rightWrist) >= 0.25;
-
-  if (!headOk && !shoulderOk) return "show head or shoulders in the camera";
-  if (!wristOk) return "raise at least one hand so the wrist is visible";
-  return "pose is partial; keep upper body and hands inside frame";
-}
-
 function detectButtonPunches(now) {
   if (!modelReady || !cameraReady) return;
   if (!["idle", "result", "playing"].includes(round.state)) return;
@@ -666,16 +570,25 @@ function detectButtonPunches(now) {
   if (now - round.lastButtonHitAt < 900) return;
 
   for (const tracker of Object.values(trackers)) {
-    if (!tracker.seen || tracker.speed < MIN_HIT_SPEED) continue;
+    if (!tracker.seen || tracker.speed < BUTTON_HIT_SPEED) continue;
 
     const viewportPoint = trackerToViewportPoint(tracker);
-    if (round.state !== "playing" && isPointInElement(viewportPoint, startButton)) {
+    if (round.state === "result" && isPointInElement(viewportPoint, againButton, BUTTON_HIT_MARGIN)) {
       round.lastButtonHitAt = now;
       startRoundMode("timed");
       return;
     }
 
-    if (isPointInElement(viewportPoint, infiniteButton)) {
+    if (
+      round.state !== "playing" &&
+      isPointInElement(viewportPoint, startButton, BUTTON_HIT_MARGIN)
+    ) {
+      round.lastButtonHitAt = now;
+      startRoundMode("timed");
+      return;
+    }
+
+    if (isPointInElement(viewportPoint, infiniteButton, BUTTON_HIT_MARGIN)) {
       round.lastButtonHitAt = now;
       if (round.state === "playing") {
         finishRound();
@@ -695,13 +608,14 @@ function trackerToViewportPoint(tracker) {
   };
 }
 
-function isPointInElement(point, element) {
+function isPointInElement(point, element, margin = 0) {
+  if (!element || element.offsetParent === null) return false;
   const rect = element.getBoundingClientRect();
   return (
-    point.x >= rect.left &&
-    point.x <= rect.right &&
-    point.y >= rect.top &&
-    point.y <= rect.bottom
+    point.x >= rect.left - margin &&
+    point.x <= rect.right + margin &&
+    point.y >= rect.top - margin &&
+    point.y <= rect.bottom + margin
   );
 }
 
@@ -897,6 +811,14 @@ function finishRound() {
         : "finisher punch missed";
   resultScore.textContent = String(round.score);
   resultText.textContent = `${round.hits.length} hits / best power ${round.bestPower} / ${timing}`;
+  saveRanking({
+    score: round.score,
+    mode: round.mode,
+    hits: round.hits.length,
+    bestPower: round.bestPower,
+    at: new Date().toISOString(),
+  });
+  renderRankings();
   resultPanel.hidden = false;
   startButton.disabled = false;
   infiniteButton.disabled = false;
@@ -910,6 +832,45 @@ function syncHud(remaining) {
   timeValue.textContent = remaining === null ? "∞" : (remaining / 1000).toFixed(1);
   scoreValue.textContent = String(round.score);
   comboValue.textContent = String(round.combo);
+}
+
+function loadRankings() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RANKING_STORAGE_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRanking(entry) {
+  if (!entry.score) return;
+  const rankings = [...loadRankings(), entry]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 5);
+  localStorage.setItem(RANKING_STORAGE_KEY, JSON.stringify(rankings));
+}
+
+function renderRankings() {
+  const rankings = loadRankings();
+  rankList.innerHTML = "";
+
+  if (!rankings.length) {
+    const item = document.createElement("li");
+    item.innerHTML = "<em>No scores yet</em>";
+    rankList.append(item);
+    return;
+  }
+
+  rankings.forEach((entry, index) => {
+    const item = document.createElement("li");
+    const label = document.createElement("strong");
+    const detail = document.createElement("span");
+    label.textContent = `${index + 1}. ${entry.score}`;
+    detail.textContent = `${entry.mode === "infinite" ? "INF" : "5S"} / ${entry.hits} hits`;
+    item.append(label, detail);
+    rankList.append(item);
+  });
 }
 
 function draw(now) {

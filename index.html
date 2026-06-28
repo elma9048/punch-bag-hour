@@ -33,31 +33,32 @@
           </svg>
         </div>
 
-        <div id="debugCard" class="debug-card" aria-label="Pose diagnostics">
-          <div class="debug-head">
-            <span>DIAGNOSTICS</span>
-            <strong id="debugSummary">waiting</strong>
-          </div>
-          <pre id="debugText">Connect the camera to inspect pose data.</pre>
-        </div>
-
         <div class="hud hud-top">
           <div class="brand">
             <span class="brand-mark"></span>
             <span>Punch Bag Hour</span>
           </div>
-          <div class="meters">
-            <div class="meter">
-              <span>TIME</span>
-              <strong id="timeValue">5.0</strong>
+          <div class="top-right">
+            <div class="meters">
+              <div class="meter">
+                <span>TIME</span>
+                <strong id="timeValue">5.0</strong>
+              </div>
+              <div class="meter">
+                <span>POWER</span>
+                <strong id="scoreValue">0</strong>
+              </div>
+              <div class="meter">
+                <span>COMBO</span>
+                <strong id="comboValue">0</strong>
+              </div>
             </div>
-            <div class="meter">
-              <span>POWER</span>
-              <strong id="scoreValue">0</strong>
-            </div>
-            <div class="meter">
-              <span>COMBO</span>
-              <strong id="comboValue">0</strong>
+            <div class="rank-card" aria-label="Personal ranking">
+              <div class="rank-head">
+                <span>RANK</span>
+                <strong>TOP 5</strong>
+              </div>
+              <ol id="rankList"></ol>
             </div>
           </div>
         </div>

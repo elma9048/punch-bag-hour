@@ -92,52 +92,6 @@ button:disabled {
   pointer-events: none;
 }
 
-.debug-card {
-  position: absolute;
-  z-index: 2;
-  top: 276px;
-  left: 18px;
-  width: 252px;
-  max-height: 236px;
-  overflow: hidden;
-  padding: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 8px;
-  background: rgba(9, 12, 18, 0.76);
-  backdrop-filter: blur(14px);
-  pointer-events: none;
-}
-
-.debug-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 8px;
-}
-
-.debug-head span {
-  color: #aeb9c8;
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0;
-}
-
-.debug-head strong {
-  color: #f4c542;
-  font-size: 11px;
-  line-height: 1;
-}
-
-#debugText {
-  max-height: 188px;
-  margin: 0;
-  overflow: hidden;
-  color: #d8dee8;
-  font: 600 11px/1.35 ui-monospace, SFMono-Regular, Consolas, monospace;
-  white-space: pre-wrap;
-}
-
 .tracking-head {
   display: flex;
   align-items: center;
@@ -240,6 +194,61 @@ button:disabled {
 .meters {
   gap: 4px;
   padding: 6px;
+}
+
+.top-right {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.rank-card {
+  width: 306px;
+  padding: 8px 10px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  background: rgba(9, 12, 18, 0.76);
+  backdrop-filter: blur(14px);
+}
+
+.rank-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+
+.rank-head span,
+.rank-head strong {
+  color: #aeb9c8;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+#rankList {
+  display: grid;
+  gap: 3px;
+  min-height: 74px;
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+#rankList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+#rankList span {
+  color: #aeb9c8;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 .meter {
@@ -367,17 +376,6 @@ button:disabled {
     padding: 8px;
   }
 
-  .debug-card {
-    top: 306px;
-    left: 10px;
-    width: min(240px, calc(100% - 20px));
-    max-height: 154px;
-  }
-
-  #debugText {
-    max-height: 106px;
-  }
-
   .brand {
     min-height: 40px;
     justify-content: center;
@@ -385,6 +383,14 @@ button:disabled {
 
   .meters {
     justify-content: space-between;
+  }
+
+  .top-right {
+    justify-items: stretch;
+  }
+
+  .rank-card {
+    width: 100%;
   }
 
   .meter {

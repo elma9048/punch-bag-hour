@@ -4,10 +4,6 @@ const path = require("path");
 
 const root = __dirname;
 const port = Number(process.env.PORT || 5178);
-let latestDebug = {
-  updatedAt: null,
-  message: "No browser telemetry received yet.",
-};
 
 const mime = {
   ".html": "text/html; charset=utf-8",
@@ -20,40 +16,6 @@ const mime = {
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(new URL(req.url, `http://localhost:${port}`).pathname);
-
-  if (urlPath === "/debug") {
-    if (req.method === "GET") {
-      res.writeHead(200, {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
-      });
-      res.end(JSON.stringify(latestDebug, null, 2));
-      return;
-    }
-
-    if (req.method === "POST") {
-      let body = "";
-      req.on("data", (chunk) => {
-        body += chunk;
-        if (body.length > 65536) {
-          req.destroy();
-        }
-      });
-      req.on("end", () => {
-        try {
-          latestDebug = JSON.parse(body);
-          latestDebug.serverReceivedAt = new Date().toISOString();
-          res.writeHead(204);
-          res.end();
-        } catch {
-          res.writeHead(400);
-          res.end("Invalid JSON");
-        }
-      });
-      return;
-    }
-  }
-
   const requested = urlPath === "/" ? "/index.html" : urlPath;
   const filePath = path.join(root, requested);
   const relativePath = path.relative(root, filePath);
